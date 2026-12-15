@@ -26,6 +26,7 @@ import javax.servlet.http.HttpServletResponse;
 import org.apache.catalina.connector.Request;
 import org.apache.catalina.connector.Response;
 import org.apache.catalina.util.SessionConfig;
+import org.apache.tomcat.util.http.RequestUtil;
 
 /**
  * <p>
@@ -208,11 +209,14 @@ public class LoadBalancerDrainingValve extends ValveBase {
                 response.addCookie(sessionCookie);
             }
 
-            // Re-write the URI if it contains a ;jsessionid parameter
             String uri = request.getRequestURI();
+            uri = RequestUtil.collapseLeadingSlashes(uri);
+            // Re-write the URI if it contains a ;jsessionid parameter
             String sessionURIParamName = SessionConfig.getSessionUriParamName(request.getContext());
             if (uri.contains(";" + sessionURIParamName + "=")) {
-                uri = uri.replaceFirst(";" + sessionURIParamName + "=[^&?]*", "");
+                uri = uri.replaceFirst(";" + sessionURIParamName + "=[^;/]*", "");
+                // Removing the path parameter may have created new leading slashes
+                uri = RequestUtil.collapseLeadingSlashes(uri);
             }
 
             String queryString = request.getQueryString();
